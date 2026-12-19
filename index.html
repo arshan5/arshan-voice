@@ -94,11 +94,8 @@
   </header>
 
   <div class="config">
-    <label>Backend link (fetched automatically from your running Colab notebook)</label>
-    <div style="display:flex; gap:8px;">
-      <input id="backendUrl" placeholder="https://xxxxxxxxxxxx.gradio.live" style="flex:1;">
-      <button id="startBtn" style="white-space:nowrap; padding:8px 16px; border:none; border-radius:8px; background:var(--accent); color:#04120c; font-weight:600; cursor:pointer;">Start</button>
-    </div>
+    <label>Backend link (paste the link your Colab notebook prints when it's running)</label>
+    <input id="backendUrl" placeholder="https://xxxxxxxxxxxx.gradio.live">
     <div class="status" id="backendStatus"></div>
   </div>
 
@@ -313,28 +310,6 @@ backendInput.addEventListener('input', () => {
   backendCheckTimer = setTimeout(checkBackend, 600);
 });
 checkBackend();
-
-const CURRENT_LINK_URL = 'https://raw.githubusercontent.com/arshan5/OmniVoice-Colab/main/current_link.txt';
-document.getElementById('startBtn').onclick = async () => {
-  const statusEl = document.getElementById('backendStatus');
-  statusEl.textContent = 'Fetching current link...';
-  statusEl.className = 'status';
-  try {
-    const res = await fetch(CURRENT_LINK_URL + '?t=' + Date.now());
-    const link = (await res.text()).trim();
-    if (!link || !link.startsWith('http')) {
-      statusEl.textContent = 'No active link found — run the Colab notebook first (it publishes its link automatically once running).';
-      statusEl.className = 'status bad';
-      return;
-    }
-    backendInput.value = link;
-    localStorage.setItem('arshan_voice_backend', link);
-    await checkBackend();
-  } catch {
-    statusEl.textContent = 'Could not fetch the current link. Run the Colab notebook, then try Start again.';
-    statusEl.className = 'status bad';
-  }
-};
 </script>
 </body>
 </html>
