@@ -268,11 +268,16 @@ document.getElementById('genBtn').onclick = async () => {
       await new Promise(r => setTimeout(r, 1000));
       const r = await fetch(base() + '/gradio_api/call/generate/' + event_id);
       const t = await r.text();
-      if (t.includes('event: complete') || t.includes('event: error')) {
-        const jsonLine = t.split('\n').find(l => l.startsWith('data:'));
-        const parsed = JSON.parse(jsonLine.slice(5));
-        if (parsed[0] && parsed[0].url) outUrl = parsed[0].url;
-        status = parsed[1];
+      const lines = t.split('\n');
+      let eventIdx = -1;
+      for (let j = lines.length - 1; j >= 0; j--) {
+        if (lines[j] === 'event: complete' || lines[j] === 'event: error') { eventIdx = j; break; }
+      }
+      if (eventIdx !== -1) {
+        const dataLine = lines.slice(eventIdx).find(l => l.startsWith('data:'));
+        const parsed = dataLine ? JSON.parse(dataLine.slice(5)) : null;
+        if (parsed && parsed[0] && parsed[0].url) outUrl = parsed[0].url;
+        status = parsed ? parsed[1] : 'Generation failed.';
         break;
       }
     }
