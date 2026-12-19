@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Arshan Voice</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #121820;
+    --panel-2: #1a2230;
+    --border: #253040;
+    --text: #e8edf3;
+    --muted: #8a96a6;
+    --accent: #10b981;
+    --accent-2: #2563eb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 32px 20px 80px; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 {
+    font-size: 2.4em; margin: 0 0 6px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  header p { color: var(--muted); margin: 0; }
+  .config {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 20px; font-size: 0.85em;
+  }
+  .config label { display: block; color: var(--muted); margin-bottom: 6px; }
+  .config input {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 10px; border-radius: 8px; font-size: 0.95em;
+  }
+  .config .status { margin-top: 8px; font-size: 0.9em; }
+  .status.ok { color: var(--accent); }
+  .status.bad { color: #f87171; }
+  .grid { display: grid; grid-template-columns: 3fr 2fr; gap: 20px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+  }
+  .card h3 { margin: 0 0 12px; font-size: 1em; color: var(--accent); }
+  textarea {
+    width: 100%; min-height: 110px; background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 12px; font-size: 1em; resize: vertical;
+  }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; }
+  .tag-btn {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 12px; border-radius: 999px; font-size: 0.85em; cursor: pointer;
+  }
+  .tag-btn:hover { border-color: var(--accent); }
+  .modes { display: flex; gap: 8px; margin-bottom: 14px; }
+  .mode-btn {
+    flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--muted); cursor: pointer; font-size: 0.9em;
+  }
+  .mode-btn.active { background: var(--accent); color: #04120c; border-color: var(--accent); font-weight: 600; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; color: var(--muted); font-size: 0.85em; margin-bottom: 6px; }
+  select, input[type=file] {
+    width: 100%; background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    padding: 8px 10px; border-radius: 8px;
+  }
+  .sliders { display: flex; gap: 16px; margin-bottom: 16px; }
+  .sliders .field { flex: 1; }
+  input[type=range] { width: 100%; }
+  .slider-val { color: var(--accent); font-weight: 600; }
+  button.generate {
+    width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 1.05em; font-weight: 600;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; cursor: pointer;
+  }
+  button.generate:disabled { opacity: 0.6; cursor: not-allowed; }
+  .output { text-align: center; }
+  audio { width: 100%; margin-top: 10px; }
+  .msg { margin-top: 10px; font-size: 0.9em; color: var(--muted); min-height: 1.2em; }
+  .hidden { display: none !important; }
+  a.dl { display: inline-block; margin-top: 10px; color: var(--accent); text-decoration: none; font-size: 0.9em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Arshan Voice</h1>
+    <p>Voice Cloning &middot; Voice Design &middot; 600+ Languages</p>
+  </header>
+
+  <div class="config">
+    <label>Backend link (from your Colab run — paste the current one each time you restart the notebook)</label>
+    <input id="backendUrl" placeholder="https://xxxxxxxxxxxx.gradio.live">
+    <div class="status" id="backendStatus"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Text to speak</h3>
+      <textarea id="textInput" placeholder="Enter text here..."></textarea>
+      <div class="tags" id="tagRow"></div>
+
+      <h3>Mode</h3>
+      <div class="modes" id="modeRow">
+        <div class="mode-btn active" data-mode="Auto Voice">Auto Voice</div>
+        <div class="mode-btn" data-mode="Voice Cloning">Voice Cloning</div>
+        <div class="mode-btn" data-mode="Voice Design">Voice Design</div>
+      </div>
+
+      <div id="cloneFields" class="hidden">
+        <div class="field">
+          <label>Reference audio (clear speech clip)</label>
+          <input type="file" id="refAudio" accept="audio/*">
+        </div>
+        <div class="field">
+          <label>Reference transcript (optional — leave blank to auto-transcribe)</label>
+          <input type="text" id="refText" placeholder="What is said in the reference audio...">
+        </div>
+      </div>
+
+      <div id="designFields" class="hidden">
+        <div class="field">
+          <label>Voice style preset</label>
+          <select id="designPreset">
+            <option value="">Custom (type your own)</option>
+            <option value="female, british accent">Female, British accent</option>
+            <option value="male, american accent">Male, American accent</option>
+            <option value="female, high pitch, young adult">Female, high pitch, young</option>
+            <option value="male, very low pitch, elderly">Male, deep, elderly</option>
+            <option value="female, whisper">Female, whisper</option>
+            <option value="male, australian accent">Male, Australian accent</option>
+            <option value="female, indian accent">Female, Indian accent</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Custom instruction (used if preset is Custom)</label>
+          <input type="text" id="customInstruct" placeholder="e.g. female, high pitch, australian accent, whisper">
+        </div>
+      </div>
+
+      <div class="sliders">
+        <div class="field">
+          <label>Diffusion steps: <span class="slider-val" id="stepsVal">32</span></label>
+          <input type="range" id="steps" min="8" max="64" step="8" value="32">
+        </div>
+        <div class="field">
+          <label>Speed: <span class="slider-val" id="speedVal">1.0</span></label>
+          <input type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
+        </div>
+      </div>
+
+      <button class="generate" id="genBtn">Generate Speech</button>
+    </div>
+
+    <div class="card output">
+      <h3>Output</h3>
+      <audio id="player" controls class="hidden"></audio>
+      <div class="msg" id="msg"></div>
+      <a class="dl hidden" id="dlLink" download="voiceover.wav">Download .wav</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const TAGS = ['[laughter]', '[sigh]', '[sniff]', '[question-en]', '[surprise-ah]', '[dissatisfaction-hnn]', '[confirmation-en]'];
+const tagRow = document.getElementById('tagRow');
+TAGS.forEach(t => {
+  const b = document.createElement('button');
+  b.className = 'tag-btn'; b.textContent = t; b.type = 'button';
+  b.onclick = () => { const ta = document.getElementById('textInput'); ta.value += (ta.value ? ' ' : '') + t; };
+  tagRow.appendChild(b);
+});
+
+let mode = 'Auto Voice';
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    mode = btn.dataset.mode;
+    document.getElementById('cloneFields').classList.toggle('hidden', mode !== 'Voice Cloning');
+    document.getElementById('designFields').classList.toggle('hidden', mode !== 'Voice Design');
+  };
+});
+
+document.getElementById('steps').oninput = e => document.getElementById('stepsVal').textContent = e.target.value;
+document.getElementById('speed').oninput = e => document.getElementById('speedVal').textContent = e.target.value;
+
+const backendInput = document.getElementById('backendUrl');
+backendInput.value = localStorage.getItem('arshan_voice_backend') || '';
+backendInput.onchange = () => localStorage.setItem('arshan_voice_backend', backendInput.value.trim());
+
+function base() { return backendInput.value.trim().replace(/\/$/, ''); }
+
+async function uploadFile(file) {
+  const fd = new FormData();
+  fd.append('files', file);
+  const res = await fetch(base() + '/gradio_api/upload', { method: 'POST', body: fd });
+  const [path] = await res.json();
+  return { path, orig_name: file.name, mime_type: file.type, meta: { _type: 'gradio.FileData' } };
+}
+
+document.getElementById('genBtn').onclick = async () => {
+  const msg = document.getElementById('msg');
+  const player = document.getElementById('player');
+  const dl = document.getElementById('dlLink');
+  const btn = document.getElementById('genBtn');
+  const text = document.getElementById('textInput').value.trim();
+  if (!base()) { msg.textContent = 'Paste your backend link above first.'; return; }
+  if (!text) { msg.textContent = 'Enter some text.'; return; }
+
+  btn.disabled = true;
+  player.classList.add('hidden');
+  dl.classList.add('hidden');
+  msg.textContent = 'Working...';
+
+  try {
+    let refAudio = null, refText = '', designPreset = '', customInstruct = '';
+    if (mode === 'Voice Cloning') {
+      const file = document.getElementById('refAudio').files[0];
+      if (!file) { msg.textContent = 'Upload a reference audio file.'; btn.disabled = false; return; }
+      msg.textContent = 'Uploading reference audio...';
+      refAudio = await uploadFile(file);
+      refText = document.getElementById('refText').value.trim();
+    } else if (mode === 'Voice Design') {
+      designPreset = document.getElementById('designPreset').value;
+      customInstruct = document.getElementById('customInstruct').value.trim();
+      if (!designPreset && !customInstruct) { msg.textContent = 'Pick a preset or type a custom instruction.'; btn.disabled = false; return; }
+    }
+
+    const steps = parseInt(document.getElementById('steps').value, 10);
+    const speed = parseFloat(document.getElementById('speed').value);
+    const presetLabel = designPreset ? 'Custom (type your own)' : 'Custom (type your own)';
+    // The backend expects either a known preset label or 'Custom (type your own)' plus custom_instruct text.
+    const data = [
+      text, mode, refAudio, refText,
+      designPreset ? presetLabelFor(designPreset) : 'Custom (type your own)',
+      designPreset ? '' : customInstruct,
+      steps, speed
+    ];
+
+    msg.textContent = 'Generating speech...';
+    const postRes = await fetch(base() + '/gradio_api/call/generate', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ data })
+    });
+    if (!postRes.ok) throw new Error('Backend not reachable (check the link above).');
+    const { event_id } = await postRes.json();
+
+    let outUrl = null, status = null;
+    for (let i = 0; i < 90; i++) {
+      await new Promise(r => setTimeout(r, 1000));
+      const r = await fetch(base() + '/gradio_api/call/generate/' + event_id);
+      const t = await r.text();
+      if (t.includes('event: complete') || t.includes('event: error')) {
+        const jsonLine = t.split('\n').find(l => l.startsWith('data:'));
+        const parsed = JSON.parse(jsonLine.slice(5));
+        if (parsed[0] && parsed[0].url) outUrl = parsed[0].url;
+        status = parsed[1];
+        break;
+      }
+    }
+    if (!outUrl) { msg.textContent = status || 'Generation failed.'; btn.disabled = false; return; }
+    player.src = outUrl;
+    player.classList.remove('hidden');
+    dl.href = outUrl;
+    dl.classList.remove('hidden');
+    msg.textContent = status;
+    player.play().catch(() => {});
+  } catch (err) {
+    msg.textContent = 'Error: ' + err.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+function presetLabelFor(instructValue) {
+  const map = {
+    'female, british accent': 'Female, British accent',
+    'male, american accent': 'Male, American accent',
+    'female, high pitch, young adult': 'Female, high pitch, young',
+    'male, very low pitch, elderly': 'Male, deep, elderly',
+    'female, whisper': 'Female, whisper',
+    'male, australian accent': 'Male, Australian accent',
+    'female, indian accent': 'Female, Indian accent'
+  };
+  return map[instructValue] || 'Custom (type your own)';
+}
+
+async function checkBackend() {
+  const statusEl = document.getElementById('backendStatus');
+  if (!base()) { statusEl.textContent = ''; return; }
+  try {
+    const res = await fetch(base() + '/config');
+    if (res.ok) { statusEl.textContent = 'Connected to backend.'; statusEl.className = 'status ok'; }
+    else throw new Error();
+  } catch {
+    statusEl.textContent = 'Could not reach backend — check the link and that your Colab notebook is running.';
+    statusEl.className = 'status bad';
+  }
+}
+backendInput.addEventListener('change', checkBackend);
+checkBackend();
+</script>
+</body>
+</html>
