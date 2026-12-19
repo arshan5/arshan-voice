@@ -94,7 +94,12 @@
   </header>
 
   <div class="config">
-    <label>Backend link (paste the link your Colab notebook prints when it's running)</label>
+    <label>Step 1: Start the backend</label>
+    <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+      <button id="startBtn" style="white-space:nowrap; padding:10px 18px; border:none; border-radius:8px; background:var(--accent); color:#04120c; font-weight:600; cursor:pointer;">Start Backend</button>
+      <span style="color:var(--muted); font-size:0.85em;">Opens your Colab notebook in a new tab — click "Run All" there, solve the sign-in/CAPTCHA if asked, then come back here.</span>
+    </div>
+    <label>Step 2: Paste the link it prints (looks like https://xxxxx.gradio.live)</label>
     <input id="backendUrl" placeholder="https://xxxxxxxxxxxx.gradio.live">
     <div class="status" id="backendStatus"></div>
   </div>
@@ -310,6 +315,10 @@ backendInput.addEventListener('input', () => {
   backendCheckTimer = setTimeout(checkBackend, 600);
 });
 checkBackend();
+
+document.getElementById('startBtn').onclick = () => {
+  window.open('https://colab.research.google.com/github/arshan5/OmniVoice-Colab/blob/main/OmniVoice_Colab.ipynb', '_blank');
+};
 </script>
 </body>
 </html>
